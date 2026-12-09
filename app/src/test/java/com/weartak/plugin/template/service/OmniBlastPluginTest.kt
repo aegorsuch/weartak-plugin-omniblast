@@ -1,15 +1,23 @@
 package com.weartak.plugin.template.service
 
+import android.content.ComponentName
+import android.content.pm.PackageManager
+import android.content.pm.PermissionInfo
 import android.os.Bundle
+import com.weartak.plugin.appteamplate.BuildConfig
+import com.weartak.plugin.appteamplate.HostTarget
+import com.weartak.plugin.appteamplate.MainActivity
 import com.weartak.plugin.sdk.lifecycle.PluginLifecycleEvent
 import com.weartak.plugin.sdk.lifecycle.PluginLifecycleMachine
 import com.weartak.plugin.sdk.model.PluginLifecycleState
+import com.weartak.plugin.sdk.model.PluginInitParcel
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
+import org.robolectric.RuntimeEnvironment
 import org.robolectric.annotation.Config
 
 @RunWith(RobolectricTestRunner::class)
@@ -20,11 +28,23 @@ class OmniBlastPluginTest {
         val lifecycle = PluginLifecycleMachine()
         lifecycle.dispatch(PluginLifecycleEvent.BIND_ATTACHED)
         val plugin = TemplatePluginBinder(lifecycle)
-        plugin.initializePluginV2(null, null, null)
+        val hostPackage = if (BuildConfig.DEBUG) "com.weartak.wearos.dev" else "com.weartak.wearos"
+        plugin.initializePluginV2(
+            PluginInitParcel(
+                hostPackageName = hostPackage,
+                hostUid = 12345,
+                pluginIdExpected = BuildConfig.APPLICATION_ID
+            ),
+            null,
+            null
+        )
         plugin.startPlugin()
 
-        assertEquals("OmniBlast", plugin.pluginInfo.displayName)
-        assertEquals("com.weartak.plugin.omniblast", plugin.pluginInfo.pluginId)
+        assertEquals(if (BuildConfig.DEBUG) "OmniBlast Dev" else "OmniBlast", plugin.pluginInfo.displayName)
+        assertEquals(BuildConfig.APPLICATION_ID, plugin.pluginInfo.pluginId)
+        assertEquals(BuildConfig.APPLICATION_ID, plugin.pluginInfo.packageName)
+        assertEquals(hostPackage, HostTarget.hostPackageName)
+        assertEquals(12345, TemplatePluginRuntime.currentSnapshot().hostUid)
         assertEquals(PluginLifecycleState.RUNNING, plugin.status.state)
         assertTrue(plugin.capabilities.hostedMainUi)
         assertFalse(plugin.capabilities.hostedSettingsUi)
@@ -35,5 +55,50 @@ class OmniBlastPluginTest {
         assertFalse(plugin.applySettingsWithResult(Bundle(), 0).success)
         plugin.invokeMainUiAction("alert.run", Bundle())
         assertTrue(plugin.mainUiState.isEmpty)
+    }
+
+    @Test
+    fun variantIdentityAndBindingProtectionMatchManifest() {
+        val context = RuntimeEnvironment.getApplication()
+        val packageManager = context.packageManager
+        val expectedPackage = if (BuildConfig.DEBUG) {
+            "com.weartak.plugin.omniblast.dev"
+        } else {
+            "com.weartak.plugin.omniblast"
+        }
+        val expectedLabel = if (BuildConfig.DEBUG) "OmniBlast Dev" else "OmniBlast"
+        val expectedPermission = if (BuildConfig.DEBUG) {
+            "com.weartak.wearos.dev.permission.BIND_PLUGIN"
+        } else {
+            "com.weartak.plugin.permission.BIND_PLUGIN"
+        }
+        val activity = packageManager.getActivityInfo(
+            ComponentName(context, MainActivity::class.java),
+            PackageManager.MATCH_DISABLED_COMPONENTS
+        )
+        val service = packageManager.getServiceInfo(
+            ComponentName(context, WearTakPluginTemplateService::class.java),
+            0
+        )
+        val permissions = packageManager.getPackageInfo(
+            context.packageName,
+            PackageManager.GET_PERMISSIONS
+        ).permissions.orEmpty()
+
+        assertEquals(expectedPackage, context.packageName)
+        assertEquals(expectedLabel, context.applicationInfo.loadLabel(packageManager).toString())
+        assertEquals(expectedLabel, activity.loadLabel(packageManager).toString())
+        assertFalse(activity.enabled)
+        assertEquals(expectedPermission, service.permission)
+        assertTrue(service.exported)
+        assertFalse(permissions.any { it.name == "com.weartak.wearos.dev.permission.BIND_PLUGIN" })
+        if (BuildConfig.DEBUG) {
+            assertFalse(permissions.any { it.name == "com.weartak.plugin.permission.BIND_PLUGIN" })
+        } else {
+            assertEquals(
+                PermissionInfo.PROTECTION_SIGNATURE,
+                permissions.single { it.name == expectedPermission }.protectionLevel
+            )
+        }
     }
 }
