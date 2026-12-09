@@ -39,9 +39,16 @@ Requires JDK 17 and Android SDK API 34.
 
 ## Developer Notes
 
+Debug builds use the host-owned
+`com.weartak.wearos.dev.permission.BIND_PLUGIN` service permission without
+declaring either the Dev or production binding permission. The Dev plugin signer
+must match the Dev host signer. Release builds retain the production
+`com.weartak.plugin.permission.BIND_PLUGIN` signature protection unchanged.
+
 Copied from the WearTAK plugin app template, including its debug and release SDK
-AARs. Template demo actions are not exposed by the plugin. Verify SDK
-redistribution rights before publishing binaries.
+AARs. Template demo actions are not exposed by the plugin. SDK attribution and
+redistribution details are documented in
+[THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
 
 ## License
 
