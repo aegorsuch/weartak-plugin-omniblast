@@ -6,8 +6,10 @@ WearTAK plugin scaffold for a Bluetooth sensor.
 
 ## Status
 
-Development scaffold only. Bluetooth discovery, pairing, data parsing, and sensor
-integration are not implemented.
+Scan for OBA+ sensors on the watch and connect after granting Bluetooth
+permission. The connection checks an observed BLE characteristic. Event-file
+transfer and sensor parsing remain unimplemented; hardware compatibility is
+unverified.
 
 The OmniBlast Air operation manual describes event-file retrieval over BLE using
 the vendor's Android app, but does not document the BLE service, characteristics,

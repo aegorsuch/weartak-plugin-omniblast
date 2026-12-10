@@ -59,9 +59,9 @@ class TemplatePluginBinder(
         log("getCapabilities")
         return PluginCapabilitiesParcel(
             hostedSettingsUi = false,
-            hostedMainUi = true,
+            hostedMainUi = false,
             externalSettingsActivity = false,
-            externalMainActivity = false,
+            externalMainActivity = true,
             cotReadyEvents = false,
             mapLayers = false,
             deviceIntegration = false,
@@ -79,7 +79,7 @@ class TemplatePluginBinder(
         return guard.query(
             operation = "getStatus",
             fallback = PluginStatusParcel(lifecycle.snapshot(), message = "shutdown"),
-        ) { PluginStatusParcel(lifecycle.snapshot(), message = "Bluetooth sensor not configured") }
+        ) { PluginStatusParcel(lifecycle.snapshot(), message = "Open OmniBlast to connect a sensor") }
     }
 
     override fun initializePlugin(init: PluginInitParcel?, pluginControl: IWearTakPluginControl?) {

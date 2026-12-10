@@ -7,6 +7,7 @@ import android.os.Bundle
 import com.weartak.plugin.appteamplate.BuildConfig
 import com.weartak.plugin.appteamplate.HostTarget
 import com.weartak.plugin.appteamplate.MainActivity
+import com.weartak.plugin.template.ui.SensorActivity
 import com.weartak.plugin.sdk.lifecycle.PluginLifecycleEvent
 import com.weartak.plugin.sdk.lifecycle.PluginLifecycleMachine
 import com.weartak.plugin.sdk.model.PluginLifecycleState
@@ -46,9 +47,9 @@ class OmniBlastPluginTest {
         assertEquals(hostPackage, HostTarget.hostPackageName)
         assertEquals(12345, TemplatePluginRuntime.currentSnapshot().hostUid)
         assertEquals(PluginLifecycleState.RUNNING, plugin.status.state)
-        assertTrue(plugin.capabilities.hostedMainUi)
+        assertFalse(plugin.capabilities.hostedMainUi)
         assertFalse(plugin.capabilities.hostedSettingsUi)
-        assertFalse(plugin.capabilities.externalMainActivity)
+        assertTrue(plugin.capabilities.externalMainActivity)
         assertEquals(listOf("Bluetooth sensor"), plugin.mainUiSchema.cards.map { it.title })
         assertEquals("Not configured", plugin.mainUiSchema.cards.first().subtitle)
         assertTrue(plugin.settingsSchema.fields.isEmpty())
@@ -89,6 +90,10 @@ class OmniBlastPluginTest {
         assertEquals(expectedLabel, context.applicationInfo.loadLabel(packageManager).toString())
         assertEquals(expectedLabel, activity.loadLabel(packageManager).toString())
         assertFalse(activity.enabled)
+        assertEquals(
+            SensorActivity::class.java.name,
+            packageManager.getLaunchIntentForPackage(context.packageName)?.component?.className
+        )
         assertEquals(expectedPermission, service.permission)
         assertTrue(service.exported)
         assertFalse(permissions.any { it.name == "com.weartak.wearos.dev.permission.BIND_PLUGIN" })
