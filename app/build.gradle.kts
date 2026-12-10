@@ -11,8 +11,8 @@ android {
         applicationId = "com.weartak.plugin.omniblast"
         minSdk = 30
         targetSdk = 34
-        versionCode = 1
-        versionName = "0.1.0-dev"
+        versionCode = 2
+        versionName = "5.9.0"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
 
@@ -47,8 +47,7 @@ android {
 androidComponents {
     onVariants(selector().withBuildType("debug")) { variant ->
         variant.outputs.forEach { output ->
-            output.versionCode.set(2)
-            output.versionName.set("0.1.1-dev")
+            output.versionCode.set(3)
         }
     }
 }
