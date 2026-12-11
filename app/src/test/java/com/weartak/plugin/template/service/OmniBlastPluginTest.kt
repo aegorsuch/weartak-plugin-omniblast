@@ -68,7 +68,7 @@ class OmniBlastPluginTest {
         } else {
             "com.weartak.plugin.omniblast"
         }
-        val expectedLabel = if (BuildConfig.DEBUG) "OmniBlast Dev" else "OmniBlast"
+        val expectedLabel = if (BuildConfig.DEBUG) "WearTAK Plugin OmniBlast Dev" else "WearTAK Plugin OmniBlast"
         val expectedPermission = if (BuildConfig.DEBUG) {
             "com.weartak.wearos.dev.permission.BIND_PLUGIN"
         } else {
@@ -90,6 +90,11 @@ class OmniBlastPluginTest {
         assertEquals(expectedPackage, context.packageName)
         assertEquals(expectedLabel, context.applicationInfo.loadLabel(packageManager).toString())
         assertEquals(expectedLabel, activity.loadLabel(packageManager).toString())
+        val launcherActivity = packageManager.getActivityInfo(
+            ComponentName(context, SensorActivity::class.java),
+            0
+        )
+        assertEquals(expectedLabel, launcherActivity.loadLabel(packageManager).toString())
         assertFalse(activity.enabled)
         assertEquals(
             SensorActivity::class.java.name,
