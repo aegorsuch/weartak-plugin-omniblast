@@ -11,8 +11,23 @@ android {
         applicationId = "com.weartak.plugin.omniblast"
         minSdk = 30
         targetSdk = 34
-        versionCode = 2
-        versionName = "5.9.0"
+        val pipelineIid = System.getenv("CI_PIPELINE_IID")
+        val commitSha = System.getenv("CI_COMMIT_SHA")
+        val gitlabCi = System.getenv("GITLAB_CI") == "true"
+        if (gitlabCi || pipelineIid != null || commitSha != null) {
+            val iid = pipelineIid?.toIntOrNull()
+            require(iid != null && iid in 1..9999) {
+                "CI_PIPELINE_IID must be an integer from 1 to 9999"
+            }
+            require(commitSha != null && commitSha.matches(Regex("[0-9a-f]{40}"))) {
+                "CI_COMMIT_SHA must be a full lowercase commit SHA"
+            }
+            versionCode = 590 * 10000 + iid
+            versionName = "5.9.0-p$iid+${commitSha.take(8)}"
+        } else {
+            versionCode = 2
+            versionName = "5.9.0"
+        }
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
 
@@ -41,6 +56,14 @@ android {
 
     testOptions {
         unitTests.isIncludeAndroidResources = true
+        unitTests.all {
+            if (gradle.extra.has("takArtifactoryUrl")) {
+                it.systemProperty("robolectric.dependency.repo.id", "takArtifactory")
+                it.systemProperty("robolectric.dependency.repo.url", gradle.extra["takArtifactoryUrl"]!!)
+                it.systemProperty("robolectric.dependency.repo.username", gradle.extra["takArtifactoryUser"]!!)
+                it.systemProperty("robolectric.dependency.repo.password", gradle.extra["takArtifactoryPassword"]!!)
+            }
+        }
     }
 }
 
