@@ -1,4 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">WearTAK Plugin OmniBlast Dev</string>
+    <string name="app_name">OmniBlast Dev</string>
+    <string name="launcher_name">WearTAK Plugin OmniBlast Dev</string>
 </resources>

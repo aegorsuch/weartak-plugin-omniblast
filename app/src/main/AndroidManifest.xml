@@ -50,7 +50,7 @@
         <activity
             android:name="com.weartak.plugin.template.ui.SensorActivity"
             android:exported="true"
-            android:label="@string/app_name">
+            android:label="@string/launcher_name">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
