@@ -42,7 +42,7 @@ class OmniBlastPluginTest {
         plugin.startPlugin()
 
         assertEquals(if (BuildConfig.DEBUG) "OmniBlast Dev" else "OmniBlast", plugin.pluginInfo.displayName)
-        assertEquals("5.9.0", plugin.pluginInfo.versionName)
+        assertEquals(BuildConfig.VERSION_NAME, plugin.pluginInfo.versionName)
         assertEquals(BuildConfig.APPLICATION_ID, plugin.pluginInfo.pluginId)
         assertEquals(BuildConfig.APPLICATION_ID, plugin.pluginInfo.packageName)
         assertEquals(hostPackage, HostTarget.hostPackageName)
