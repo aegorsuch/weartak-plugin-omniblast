@@ -70,7 +70,7 @@ android {
 androidComponents {
     onVariants(selector().withBuildType("debug")) { variant ->
         variant.outputs.forEach { output ->
-            output.versionCode.set(3)
+            output.versionCode.set(4)
         }
     }
 }

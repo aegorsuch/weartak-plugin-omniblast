@@ -1,8 +1,12 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">OmniBlast</string>
-    <string name="sensor_scan">Scan for sensors</string>
-    <string name="sensor_disconnect">Stop / disconnect</string>
+    <string name="sensor_scan">Scan</string>
+    <string name="sensor_scanning">Scanning</string>
+    <string name="sensor_connecting">Connecting</string>
+    <string name="sensor_stop_scan">Stop scanning</string>
+    <string name="sensor_cancel_connection">Cancel connection</string>
+    <string name="sensor_disconnect">Disconnect</string>
     <string name="sensor_permission_denied">Bluetooth permission denied. Enable it in app settings to scan.</string>
     <string name="sensor_device">%1$s\n%2$s</string>
     <string name="settings_title">WearTAK plugin app template</string>

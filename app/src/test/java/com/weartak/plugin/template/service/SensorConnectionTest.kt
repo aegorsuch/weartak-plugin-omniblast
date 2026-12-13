@@ -7,7 +7,14 @@ import android.bluetooth.BluetoothGattService
 import android.bluetooth.BluetoothManager
 import android.bluetooth.BluetoothProfile
 import android.bluetooth.le.ScanResult
+import android.graphics.Color
+import android.graphics.drawable.ColorDrawable
 import android.os.Looper
+import android.view.View
+import android.widget.Button
+import android.widget.LinearLayout
+import android.widget.TextView
+import com.weartak.plugin.template.ui.SensorActivity
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -15,6 +22,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
+import org.robolectric.Robolectric
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.RuntimeEnvironment
 import org.robolectric.Shadows.shadowOf
@@ -155,5 +163,77 @@ class SensorConnectionTest {
         SensorConnection.connect(context, "01:02:03:04:05:09")
         assertEquals("Sensor no longer available. Scan again.", snapshot.message)
         assertFalse(snapshot.connected)
+    }
+
+    @Test
+    fun singleActionHandlesScanningFailureAndDisconnect() {
+        val controller = Robolectric.buildActivity(SensorActivity::class.java).setup()
+        try {
+            val activity = controller.get()
+            val action = activity.findViewById<Button>(android.R.id.button1)
+            val devices = activity.findViewById<LinearLayout>(android.R.id.list)
+            val status = activity.findViewById<TextView>(android.R.id.message)
+            val background = activity.findViewById<View>(android.R.id.content)
+                .let { (it as android.view.ViewGroup).getChildAt(0).background as ColorDrawable }
+            assertEquals(Color.BLACK, background.color)
+            assertEquals(Color.rgb(174, 203, 250), action.backgroundTintList?.defaultColor)
+            assertEquals("Scan", action.text)
+            assertTrue(action.isEnabled)
+            action.performClick()
+            assertEquals("Stop scanning", action.text)
+            assertTrue(action.isEnabled)
+            assertEquals(View.VISIBLE, status.visibility)
+            action.performClick()
+            assertEquals("Scan", action.text)
+            assertEquals("Scan stopped", status.text)
+            assertTrue(shadowOf(adapter.bluetoothLeScanner).scanCallbacks.isEmpty())
+            action.performClick()
+
+            val callback = shadowOf(adapter.bluetoothLeScanner).scanCallbacks.single()
+            val sensor = adapter.getRemoteDevice("01:02:03:04:05:11")
+            shadowOf(sensor).setName("OBA+Test")
+            callback.onScanResult(0, ScanResult(sensor, null, -40, 0))
+            shadowOf(Looper.getMainLooper()).idle()
+            assertEquals(1, devices.childCount)
+            (devices.getChildAt(0) as Button).performClick()
+            assertEquals("Cancel connection", action.text)
+            assertTrue(action.isEnabled)
+            assertEquals(0, devices.childCount)
+            val cancelled = shadowOf(sensor).bluetoothGatts.last()
+            action.performClick()
+            assertTrue(shadowOf(cancelled).isClosed)
+            assertEquals("Scan", action.text)
+            (devices.getChildAt(0) as Button).performClick()
+            val failed = shadowOf(sensor).bluetoothGatts.last()
+            shadowOf(failed).gattCallback.onConnectionStateChange(failed, 133, BluetoothProfile.STATE_DISCONNECTED)
+            shadowOf(Looper.getMainLooper()).idle()
+            assertEquals("Connection failed (code 133)", snapshot.message)
+            assertEquals("Scan", action.text)
+            assertTrue(action.isEnabled)
+            assertEquals(View.VISIBLE, status.visibility)
+
+            (devices.getChildAt(0) as Button).performClick()
+            val connection = shadowOf(sensor).bluetoothGatts.last()
+            val service = BluetoothGattService(UUID.randomUUID(), BluetoothGattService.SERVICE_TYPE_PRIMARY)
+            service.addCharacteristic(
+                BluetoothGattCharacteristic(
+                    UUID.fromString("0000fe43-d7ad-4746-9072-1635ec5a9b34"),
+                    BluetoothGattCharacteristic.PROPERTY_NOTIFY,
+                    0
+                )
+            )
+            shadowOf(connection).addDiscoverableService(service)
+            shadowOf(connection).gattCallback.onConnectionStateChange(
+                connection, BluetoothGatt.GATT_SUCCESS, BluetoothProfile.STATE_CONNECTED
+            )
+            shadowOf(Looper.getMainLooper()).idle()
+            assertEquals("Disconnect", action.text)
+            assertTrue(action.isEnabled)
+            action.performClick()
+            assertTrue(shadowOf(connection).isClosed)
+            assertEquals("Scan", action.text)
+        } finally {
+            controller.pause().stop().destroy()
+        }
     }
 }

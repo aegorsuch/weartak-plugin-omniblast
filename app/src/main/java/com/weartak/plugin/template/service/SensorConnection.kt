@@ -19,19 +19,23 @@ import android.util.Log
 import java.util.UUID
 
 object SensorConnection {
+    enum class State { IDLE, SCANNING, CONNECTING, CONNECTED }
+
     data class Device(val address: String, val name: String)
     data class Snapshot(
         val message: String,
         val devices: List<Device>,
-        val connected: Boolean,
-        val active: Boolean,
-    )
+        val state: State,
+    ) {
+        val connected: Boolean get() = state == State.CONNECTED
+        val active: Boolean get() = state != State.IDLE
+    }
 
     private val main = Handler(Looper.getMainLooper())
     private val notifyUuid = UUID.fromString("0000fe43-d7ad-4746-9072-1635ec5a9b34")
     private val devices = linkedMapOf<String, Device>()
     private val observers = mutableSetOf<(Snapshot) -> Unit>()
-    private var message = "Scan for an OmniBlast sensor"
+    private var message = ""
     private var connected = false
     private var scanner: android.bluetooth.le.BluetoothLeScanner? = null
     private var scanCallback: ScanCallback? = null
@@ -156,7 +160,6 @@ object SensorConnection {
         stopScan()
         disconnectGatt()
         val attempt = ++generation
-        update("Connecting to ${selected.name}...")
         val callback = object : BluetoothGattCallback() {
             override fun onConnectionStateChange(connection: BluetoothGatt, status: Int, newState: Int) {
                 main.post {
@@ -224,6 +227,7 @@ object SensorConnection {
                     update("Connection timed out")
                 }
             }.also { main.postDelayed(it, CONNECT_TIMEOUT_MS) }
+            update("Connecting to ${selected.name}...")
         } catch (e: SecurityException) {
             Log.w(TAG, "Cannot connect to sensor", e)
             disconnectGatt()
@@ -241,7 +245,13 @@ object SensorConnection {
         update("Disconnected")
     }
 
-    fun stopScan() {
+    fun stopScanning() {
+        if (scanCallback == null) return
+        stopScan()
+        update(if (devices.isEmpty()) "Scan stopped" else "Select a sensor")
+    }
+
+    private fun stopScan() {
         scanTimeout?.let(main::removeCallbacks)
         scanTimeout = null
         val callback = scanCallback
@@ -293,7 +303,16 @@ object SensorConnection {
         publish()
     }
 
-    private fun snapshot() = Snapshot(message, devices.values.toList(), connected, scanCallback != null || gatt != null)
+    private fun snapshot() = Snapshot(
+        message,
+        devices.values.toList(),
+        when {
+            connected -> State.CONNECTED
+            gatt != null -> State.CONNECTING
+            scanCallback != null -> State.SCANNING
+            else -> State.IDLE
+        }
+    )
 
     private fun publish() {
         val value = snapshot()
